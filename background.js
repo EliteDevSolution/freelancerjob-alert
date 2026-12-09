@@ -5,7 +5,9 @@ import { profileFromSettings, sanitizeSettings } from "./lib/settings.js";
 import * as db from "./lib/storage.js";
 import {
   TELEGRAM_TEST_TEXT,
+  answerCallbackQuery,
   findTelegramChat,
+  getTelegramUpdates,
   jobAlertText,
   proposalMessage,
   sendTelegram
@@ -154,7 +156,8 @@ async function notifyAll(batch, settings, total) {
           token: settings.telegramBotToken,
           chatId: settings.telegramChatId,
           text: jobAlertText(job),
-          url: job.url
+          url: job.url,
+          jobId: job.id
         });
       } catch (error) {
         warnings.push(`Telegram: ${error.message}`);
@@ -266,6 +269,8 @@ async function dispatch(message) {
       await syncAlarm(settings);
       if (!settings.enabled) await chrome.action.setBadgeText({ text: "" });
       else await publishBadge((await db.loadAll()).jobs);
+      if (settings.telegramEnabled && settings.telegramBotToken) startTelegramLoop();
+      else updatesAbort?.abort();
       return { ok: true };
     }
     case MSG.SET_ENABLED: {
@@ -359,8 +364,27 @@ async function dispatch(message) {
       return { ok: true };
     }
     case MSG.FIND_CHAT: {
-      const chat = await findTelegramChat(message.token);
-      return { ok: true, ...chat };
+      const resume = pauseTelegramUpdates();
+      try {
+        try {
+          const chat = await findTelegramChat(message.token);
+          return { ok: true, ...chat };
+        } catch (error) {
+          const bag = await db.loadAll();
+          if (bag.meta.telegramChatId && /no chat found/i.test(error.message || "")) {
+            return {
+              ok: true,
+              id: bag.meta.telegramChatId,
+              name: bag.meta.telegramChatName || "Telegram chat",
+              others: []
+            };
+          }
+          throw error;
+        }
+      } finally {
+        resume();
+        startTelegramLoop();
+      }
     }
     case MSG.TEST_TELEGRAM: {
       const bag = await db.loadAll();
@@ -418,6 +442,128 @@ async function boot() {
   if (!bag.meta.installedAt) await db.patchMeta({ installedAt: Date.now() });
   await syncAlarm(bag.settings);
   await publishBadge(bag.jobs);
+  if (bag.settings.telegramEnabled && bag.settings.telegramBotToken) startTelegramLoop();
+}
+
+let telegramLoop = null;
+let updatesAbort = null;
+let pauseGate = null;
+let releasePause = null;
+
+function pauseTelegramUpdates() {
+  if (!pauseGate) {
+    pauseGate = new Promise((resolve) => {
+      releasePause = resolve;
+    });
+  }
+  updatesAbort?.abort();
+  return () => {
+    const release = releasePause;
+    pauseGate = null;
+    releasePause = null;
+    release?.();
+  };
+}
+
+function startTelegramLoop() {
+  if (telegramLoop) return;
+  telegramLoop = runTelegramLoop().finally(() => {
+    telegramLoop = null;
+  });
+}
+
+async function rememberTelegramChat(update) {
+  const chat = update?.message?.chat || update?.edited_message?.chat;
+  if (!chat || chat.id == null) return;
+  const name = [chat.first_name, chat.last_name].filter(Boolean).join(" ")
+    || chat.title
+    || (chat.username ? `@${chat.username}` : "Telegram chat");
+  await db.patchMeta({
+    telegramChatId: String(chat.id),
+    telegramChatName: name
+  });
+}
+
+async function handleTelegramUpdate(update) {
+  const query = update?.callback_query;
+  if (!query?.data || !String(query.data).startsWith("proposal:")) return;
+  const bag = await db.loadAll();
+  const token = bag.settings.telegramBotToken;
+  const chatId = query.message?.chat?.id;
+  if (!token || chatId == null) return;
+  const job = bag.jobs.find((item) => item.id === String(query.data).slice("proposal:".length));
+  if (!job) {
+    await answerCallbackQuery({
+      token,
+      callbackId: query.id,
+      text: "This job is no longer saved.",
+      showAlert: true
+    });
+    return;
+  }
+  if (!bag.settings.openaiApiKey) {
+    await answerCallbackQuery({
+      token,
+      callbackId: query.id,
+      text: "Add an OpenAI API key in the extension settings.",
+      showAlert: true
+    });
+    return;
+  }
+  await answerCallbackQuery({ token, callbackId: query.id, text: "Writing the proposal…" });
+  try {
+    const text = await generateProposal({
+      apiKey: bag.settings.openaiApiKey,
+      model: bag.settings.openaiModel,
+      job,
+      profile: profileFromSettings(bag.settings)
+    });
+    await db.updateJob(job.id, { proposal: text });
+    await sendTelegram({ token, chatId, text: proposalMessage(job, text), url: job.url });
+  } catch (error) {
+    await sendTelegram({
+      token,
+      chatId,
+      text: `Could not write the proposal. ${String(error.message || "Try again from the extension.").replace(/[<>&]/g, "")}`
+    });
+  }
+}
+
+async function runTelegramLoop() {
+  while (true) {
+    if (pauseGate) await pauseGate;
+    const bag = await db.loadAll();
+    if (!bag.settings.telegramEnabled || !bag.settings.telegramBotToken) return;
+    let updates = [];
+    try {
+      updatesAbort = new AbortController();
+      updates = await getTelegramUpdates({
+        token: bag.settings.telegramBotToken,
+        offset: bag.meta.telegramOffset || 0,
+        timeout: 25,
+        signal: updatesAbort.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") continue;
+      await delay(4000);
+      continue;
+    } finally {
+      updatesAbort = null;
+    }
+    let offset = bag.meta.telegramOffset || 0;
+    for (const update of updates) {
+      offset = update.update_id + 1;
+      try {
+        await enqueue(async () => {
+          await rememberTelegramChat(update);
+          await handleTelegramUpdate(update);
+        });
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (updates.length) await db.patchMeta({ telegramOffset: offset });
+  }
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
