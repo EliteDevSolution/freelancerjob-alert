@@ -35,9 +35,18 @@
         <h2>Monitoring</h2>
         <label class="switch"><input type="checkbox" id="enabled" /> Check for new projects</label>
         <label class="field">
-          Minutes between checks
-          <input id="pollMinutes" type="number" min="1" max="60" step="1" value="2" />
-          <span class="hint">Chrome’s shortest alarm is about one minute.</span>
+          Refresh every
+          <select id="pollSeconds">
+            <option value="30">30 seconds</option>
+            <option value="45">45 seconds</option>
+            <option value="60">1 minute</option>
+            <option value="90">1 minute 30 seconds</option>
+            <option value="120">2 minutes</option>
+            <option value="180">3 minutes</option>
+            <option value="300">5 minutes</option>
+            <option value="600">10 minutes</option>
+          </select>
+          <span class="hint">Save to apply. New projects are checked on this interval.</span>
         </label>
       </section>
 
@@ -90,7 +99,7 @@
             <input id="maxBudget" type="number" min="0" step="1" placeholder="1500" />
           </label>
         </div>
-        <p class="hint">A project matches when its budget overlaps this range. Hourly projects use the hourly rate. The public feed usually omits the client’s country, so the card shows the project language instead.</p>
+        <p class="hint">A project matches when its budget overlaps this range. Hourly projects use the hourly rate. The client’s country is read from the project page when a job matches.</p>
       </section>
 
       <section class="panel">

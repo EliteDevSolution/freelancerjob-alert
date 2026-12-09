@@ -1,6 +1,7 @@
 import { bidsLabel, budgetLabel, clockStamp, placeLabel, relativeTime } from "../lib/format.js";
 import { MSG } from "../lib/messages.js";
 import { sampleJobs } from "../lib/sample.js";
+import { intervalLabel } from "../lib/settings.js";
 
 const enabledEl = document.querySelector("#enabled");
 const statusLine = document.querySelector("#statusLine");
@@ -29,18 +30,19 @@ function h(tag, className, text) {
   return node;
 }
 
-function statusText(meta) {
+function statusText(meta, settings) {
+  const every = `Every ${intervalLabel(settings?.pollSeconds)}. `;
   const when = clockStamp(meta.lastCheck);
-  if (!meta.lastCheck) return "Waiting for the first check.";
-  if (meta.lastRun === "seed") return `Last check ${when}. Existing projects were marked seen.`;
+  if (!meta.lastCheck) return `${every}Waiting for the first check.`;
+  if (meta.lastRun === "seed") return `${every}Last check ${when}. Existing projects were marked seen.`;
   if (meta.lastRun === "scan") {
     const count = meta.lastNewCount || 0;
-    return `Last scan ${when}. ${count} current match${count === 1 ? "" : "es"}.`;
+    return `${every}Last scan ${when}. ${count} current match${count === 1 ? "" : "es"}.`;
   }
   const count = meta.lastNewCount || 0;
   return count
-    ? `Last check ${when}. ${count} new match${count === 1 ? "" : "es"}.`
-    : `Last check ${when}. No new matches.`;
+    ? `${every}Last check ${when}. ${count} new match${count === 1 ? "" : "es"}.`
+    : `${every}Last check ${when}. No new matches.`;
 }
 
 function render(state) {
@@ -56,7 +58,7 @@ function render(state) {
   integration.textContent = `${openai} · ${telegram}`;
   statusLine.textContent = preview
     ? "Preview with sample jobs. Live checks run inside the extension."
-    : statusText(state.meta || {});
+    : statusText(state.meta || {}, settings);
   errorLine.hidden = !state.meta?.lastError;
   errorLine.textContent = state.meta?.lastError || "";
   warnLine.hidden = !state.meta?.lastWarning;

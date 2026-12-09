@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Alerts for new Freelancer.com jobs, OpenAI proposal drafts, and Telegram notifications.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "alarms", "notifications"],
+    "permissions": ["storage", "alarms", "notifications", "offscreen"],
   "host_permissions": [
     "https://www.freelancer.com/*",
     "https://api.openai.com/*",

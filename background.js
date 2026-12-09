@@ -1,4 +1,4 @@
-import { fetchProjects, jobMatches } from "./lib/freelancer.js";
+import { attachClientPlaces, fetchProjects, jobMatches } from "./lib/freelancer.js";
 import { MSG } from "./lib/messages.js";
 import { generateProposal, pingOpenAI } from "./lib/openai.js";
 import { profileFromSettings, sanitizeSettings } from "./lib/settings.js";
@@ -47,15 +47,41 @@ async function publishBadge(jobs) {
 async function syncAlarm(settings) {
   if (!settings.enabled) {
     await chrome.alarms.clear("poll");
+    await chrome.offscreen.closeDocument().catch(() => {});
     return;
   }
+  const period = Math.max(1, settings.pollSeconds / 60);
   const existing = await chrome.alarms.get("poll");
-  if (existing && Math.abs(existing.periodInMinutes - settings.pollMinutes) < 0.01) return;
-  await chrome.alarms.clear("poll");
-  await chrome.alarms.create("poll", {
-    periodInMinutes: settings.pollMinutes,
-    delayInMinutes: 0.25
-  });
+  if (!existing || Math.abs(existing.periodInMinutes - period) >= 0.01) {
+    await chrome.alarms.clear("poll");
+    await chrome.alarms.create("poll", {
+      periodInMinutes: period,
+      delayInMinutes: Math.min(period, 0.5)
+    });
+  }
+  await ensureRefreshTimer(settings.pollSeconds);
+}
+
+async function ensureRefreshTimer(seconds) {
+  try {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+    if (!contexts.length) {
+      await chrome.offscreen.createDocument({
+        url: "offscreen/offscreen.html",
+        reasons: ["WORKERS"],
+        justification: "Run the Freelancer refresh timer at the interval chosen in settings."
+      });
+    }
+    const message = { type: "set-refresh-interval", ms: seconds * 1000 };
+    try {
+      await chrome.runtime.sendMessage(message);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await chrome.runtime.sendMessage(message);
+    }
+  } catch (error) {
+    console.error("Refresh timer:", error);
+  }
 }
 
 async function cardIsOpen() {
@@ -188,6 +214,12 @@ async function pollInner({ scan = false, manual = false } = {}) {
   if (!settings.enabled && !manual && !scan) {
     return { ok: true, skipped: true, newCount: 0 };
   }
+  if (!manual && !scan && meta.lastCheck) {
+    const earliest = settings.pollSeconds * 1000 - 5000;
+    if (Date.now() - meta.lastCheck < earliest) {
+      return { ok: true, skipped: true, newCount: 0 };
+    }
+  }
   if (!meta.installedAt) {
     meta = await db.patchMeta({ installedAt: Date.now() });
   }
@@ -229,8 +261,9 @@ async function pollInner({ scan = false, manual = false } = {}) {
     if (scan || (isNew && job.submitted >= cutoff)) fresh.push(job);
   }
   fresh.sort((a, b) => b.submitted - a.submitted);
+  const located = fresh.length ? await attachClientPlaces(fresh) : [];
 
-  const stamped = fresh.map((job) => ({
+  const stamped = located.map((job) => ({
     ...job,
     unread: true,
     saved: false,
@@ -409,6 +442,12 @@ async function dispatch(message) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "refresh-tick") {
+    enqueue(() => pollInner())
+      .then((result) => sendResponse(result))
+      .catch((error) => sendResponse({ ok: false, error: error.message || "Something went wrong." }));
+    return true;
+  }
   enqueue(() => dispatch(message)).then(sendResponse, (error) => {
     sendResponse({ ok: false, error: error.message || "Something went wrong." });
   });

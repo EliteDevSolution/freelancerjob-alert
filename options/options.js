@@ -8,7 +8,7 @@ const saveBtn = document.querySelector("#save");
 
 const fields = [
   "enabled",
-  "pollMinutes",
+  "pollSeconds",
   "keywords",
   "excludeKeywords",
   "skills",
