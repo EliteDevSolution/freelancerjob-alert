@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light;
+  --green: #6f9646;
+  --green-dark: #4f6e30;
+  --green-deep: #3e5826;
+  --sage: #d7e4cb;
+  --ink: #1c2416;
+  --muted: #5c6754;
+  --line: #d7e0cc;
+  --card: #ffffff;
+  --danger: #9f2d2d;
+  --warn: #8a5a12;
+  --coral: #e15b45;
+  --shadow: 0 16px 40px rgba(48, 68, 28, 0.16);
+  --font: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button { cursor: pointer; }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }
+
+.app-bg {
+  background-color: var(--sage);
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(255, 255, 255, 0.45) 0 22px, transparent 23px),
+    radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.28) 0 48px, transparent 49px),
+    radial-gradient(circle at 78% 88%, rgba(96, 122, 62, 0.16) 0 70px, transparent 71px),
+    radial-gradient(circle at 12% 82%, rgba(255, 255, 255, 0.33) 0 36px, transparent 37px);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.switch input {
+  appearance: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 99px;
+  background: #c5cbb8;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+
+.switch input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.15s ease;
+}
+
+.switch input:checked { background: var(--green-dark); }
+
+.switch input:checked::after { transform: translateX(16px); }
+
+.error { color: var(--danger); }
+
+.warn { color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New Freelancer job</title>
+  <link rel="stylesheet" href="notification.css" />
+</head>
+<body class="app-bg">
+  <main class="stage">
+    <article class="card" id="card">
+      <header class="card-head">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28">
+              <circle cx="16" cy="16" r="16" fill="#e15b45" />
+              <path d="M16 8.2a5.2 5.2 0 0 1 5.2 5.1c0 2.2-.7 3.2-1.8 4.4-.7.7-1.1 1.3-1.2 2.1h-4.4c-.1-.8-.5-1.4-1.2-2.1-1.1-1.2-1.8-2.2-1.8-4.4A5.2 5.2 0 0 1 16 8.2z" fill="#fff"/>
+              <rect x="13.2" y="21.2" width="5.6" height="1.6" rx="0.8" fill="#fff"/>
+              <rect x="14.2" y="23.5" width="3.6" height="1.5" rx="0.75" fill="#fff"/>
+            </svg>
+          </span>
+          <h1>New Freelancer job</h1>
+          <span class="pill" id="urgent" hidden>Urgent</span>
+        </div>
+        <button type="button" id="close" class="icon-btn" aria-label="Dismiss">×</button>
+      </header>
+
+      <h2 id="title">Loading job…</h2>
+      <div class="meta" id="meta"></div>
+      <div class="stats" id="stats"></div>
+      <div class="skills" id="skills" hidden></div>
+      <p class="description" id="description"></p>
+      <button type="button" id="toggleDesc" class="linkish" hidden>Show more</button>
+
+      <div class="foot">
+        <span id="more" hidden></span>
+        <span class="spacer"></span>
+        <time id="clock"></time>
+        <button type="button" id="save" class="heart" aria-pressed="false" aria-label="Save job">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="open" class="btn btn-open">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.1.1l2.1-2.1a5 5 0 0 0-7.1-7.1L10.6 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M14 11a5 5 0 0 0-7.1-.1l-2.1 2.1a5 5 0 0 0 7.1 7.1l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span id="openLabel">Open on Freelancer</span>
+        </button>
+        <button type="button" id="generate" class="btn btn-proposal">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 16.8V20h3.2L18.4 8.8 15.2 5.6 4 16.8z" fill="currentColor"/>
+            <path d="M16.6 4.2l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span id="generateLabel">Generate proposal</span>
+        </button>
+      </div>
+
+      <section id="proposal" class="proposal" hidden>
+        <div class="proposal-head">
+          <label for="proposalText">Proposal</label>
+          <span id="words"></span>
+        </div>
+        <textarea id="proposalText" rows="9" spellcheck="true"></textarea>
+        <p id="demoNote" class="hint" hidden>Sample draft for this preview. In the extension, OpenAI writes it from your profile.</p>
+        <p id="proposalError" class="error" hidden></p>
+        <div class="proposal-actions">
+          <button type="button" id="copy" class="btn btn-ghost">Copy</button>
+          <button type="button" id="sendTg" class="btn btn-solid" aria-label="Send to Telegram">Telegram</button>
+          <button type="button" id="regen" class="btn btn-ghost">Regenerate</button>
+        </div>
+        <p id="proposalStatus" class="status" role="status"></p>
+      </section>
+    </article>
+  </main>
+  <script type="module" src="notification.js"></script>
+</body>
+</html>

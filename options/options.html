@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Freelancer Job Alert settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body class="app-bg">
+  <main class="wrap">
+    <header class="hero">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="42" height="42">
+          <circle cx="16" cy="16" r="16" fill="#e15b45" />
+          <path d="M16 8.2a5.2 5.2 0 0 1 5.2 5.1c0 2.2-.7 3.2-1.8 4.4-.7.7-1.1 1.3-1.2 2.1h-4.4c-.1-.8-.5-1.4-1.2-2.1-1.1-1.2-1.8-2.2-1.8-4.4A5.2 5.2 0 0 1 16 8.2z" fill="#fff"/>
+          <rect x="13.2" y="21.2" width="5.6" height="1.6" rx="0.8" fill="#fff"/>
+          <rect x="14.2" y="23.5" width="3.6" height="1.5" rx="0.75" fill="#fff"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Freelancer Job Alert</h1>
+        <p>New Freelancer.com projects, an alert card, a proposal draft from OpenAI, and a message in Telegram. Bids are never submitted for you. Keys stay in this browser.</p>
+      </div>
+    </header>
+
+    <ol class="steps">
+      <li>Set filters and the profile OpenAI should write from.</li>
+      <li>Create a bot with <strong>@BotFather</strong>, send it a message, paste the token, and click <strong>Get chat id</strong>.</li>
+      <li>Add an OpenAI key. Generate proposal on an alert writes the draft.</li>
+      <li>Leave monitoring on. The first check only marks projects already listed, so you are not flooded.</li>
+    </ol>
+
+    <form id="settingsForm">
+      <section class="panel">
+        <h2>Monitoring</h2>
+        <label class="switch"><input type="checkbox" id="enabled" /> Check for new projects</label>
+        <label class="field">
+          Minutes between checks
+          <input id="pollMinutes" type="number" min="1" max="60" step="1" value="2" />
+          <span class="hint">Chrome’s shortest alarm is about one minute.</span>
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>Filters</h2>
+        <p class="lead">Automatic alerts watch the newest projects and keep the ones that match. Scan current matches, from the toolbar popup, also searches your first three keywords.</p>
+        <label class="field">
+          Keywords
+          <input id="keywords" type="text" placeholder="react native, flutter, web scraping" autocomplete="off" />
+          <span class="hint">Comma-separated. A job matches if the title, description, or skills contain any of them. Leave this empty to allow every skill.</span>
+        </label>
+        <label class="field">
+          Exclude
+          <input id="excludeKeywords" type="text" placeholder="logo, data entry" autocomplete="off" />
+        </label>
+        <div class="grid">
+          <label class="field">
+            Skills
+            <input id="skills" type="text" placeholder="React Native, Node.js" autocomplete="off" />
+            <span class="hint">Any listed skill can match.</span>
+          </label>
+          <label class="field">
+            Languages
+            <input id="languages" type="text" placeholder="en, pt" autocomplete="off" />
+            <span class="hint">Freelancer language codes. Blank allows all.</span>
+          </label>
+        </div>
+        <div class="grid">
+          <label class="field">
+            Project type
+            <select id="projectType">
+              <option value="any">Any</option>
+              <option value="fixed">Fixed price</option>
+              <option value="hourly">Hourly</option>
+            </select>
+          </label>
+          <label class="field">
+            Maximum bids
+            <input id="maxBids" type="number" min="0" step="1" placeholder="Any" />
+            <span class="hint">0 means only projects with no bids yet.</span>
+          </label>
+        </div>
+        <div class="grid">
+          <label class="field">
+            Budget at least
+            <input id="minBudget" type="number" min="0" step="1" placeholder="250" />
+          </label>
+          <label class="field">
+            Budget at most
+            <input id="maxBudget" type="number" min="0" step="1" placeholder="1500" />
+          </label>
+        </div>
+        <p class="hint">A project matches when its budget overlaps this range. Hourly projects use the hourly rate. The public feed usually omits the client’s country, so the card shows the project language instead.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Profile for proposals</h2>
+        <p class="lead">OpenAI may only use what you write here. It is instructed not to invent clients, years, or metrics.</p>
+        <div class="grid">
+          <label class="field">Name<input id="profileName" type="text" autocomplete="name" /></label>
+          <label class="field">Title<input id="profileTitle" type="text" placeholder="Mobile developer" /></label>
+        </div>
+        <label class="field">Skills<input id="profileSkills" type="text" placeholder="React Native, Node.js, PostgreSQL" /></label>
+        <label class="field">
+          Experience
+          <textarea id="profileExperience" rows="5" placeholder="Two short, true examples of similar work."></textarea>
+        </label>
+        <div class="grid">
+          <label class="field">Rate and availability<input id="profileRate" type="text" placeholder="USD 30/hr, this week" /></label>
+          <label class="field">Links<input id="profileLinks" type="text" placeholder="https://github.com/you" /></label>
+        </div>
+        <div class="grid">
+          <label class="field">
+            Proposal language
+            <select id="proposalLanguage">
+              <option value="auto">Match the job</option>
+              <option>English</option>
+              <option>Portuguese</option>
+              <option>Spanish</option>
+              <option>French</option>
+              <option>German</option>
+              <option>Italian</option>
+              <option>Arabic</option>
+              <option>Hindi</option>
+              <option>Indonesian</option>
+            </select>
+          </label>
+          <label class="field">
+            Tone
+            <select id="tone">
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="direct">Direct</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>OpenAI</h2>
+        <label class="field">
+          API key
+          <span class="secret">
+            <input id="openaiApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+            <button type="button" class="reveal" data-target="openaiApiKey">Show</button>
+          </span>
+        </label>
+        <label class="field">
+          Model
+          <input id="openaiModel" type="text" list="models" value="gpt-4o-mini" spellcheck="false" />
+          <datalist id="models">
+            <option value="gpt-4o-mini"></option>
+            <option value="gpt-4o"></option>
+            <option value="gpt-4.1-mini"></option>
+            <option value="gpt-4.1"></option>
+          </datalist>
+          <span class="hint">Use a model your OpenAI account can call. The test button sends a one-word prompt.</span>
+        </label>
+        <button type="button" id="testOpenai" class="btn btn-ghost">Test OpenAI</button>
+        <p id="openaiResult" class="result" role="status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Telegram</h2>
+        <p class="lead">In Telegram, open @BotFather, run /newbot, and paste the token below. Open that bot and send it any message, then click Get chat id.</p>
+        <label class="switch"><input type="checkbox" id="telegramEnabled" /> Send new jobs to Telegram</label>
+        <label class="field">
+          Bot token
+          <span class="secret">
+            <input id="telegramBotToken" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AA..." />
+            <button type="button" class="reveal" data-target="telegramBotToken">Show</button>
+          </span>
+        </label>
+        <label class="field">
+          Chat id
+          <input id="telegramChatId" type="text" autocomplete="off" spellcheck="false" placeholder="123456789" />
+          <span class="hint">Filled by Get chat id after you message the bot. Group ids are negative.</span>
+        </label>
+        <div class="row">
+          <button type="button" id="findChat" class="btn btn-ghost">Get chat id</button>
+          <button type="button" id="testTelegram" class="btn btn-ghost">Send test message</button>
+        </div>
+        <p id="telegramResult" class="result" role="status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Alerts</h2>
+        <label class="switch"><input type="checkbox" id="cardNotification" checked /> Show the alert card</label>
+        <label class="switch"><input type="checkbox" id="desktopNotification" checked /> Also show a Chrome notification</label>
+        <p class="hint">The card has Open on Freelancer and Generate proposal. One card stays open at a time; extra matches wait in the toolbar popup and in Telegram.</p>
+        <button type="button" id="preview" class="btn btn-ghost">Preview alert card</button>
+      </section>
+
+      <details class="panel">
+        <summary>Advanced</summary>
+        <label class="field">
+          Freelancer OAuth token
+          <input id="freelancerToken" type="password" autocomplete="off" spellcheck="false" />
+          <span class="hint">Leave this blank. The public projects feed is enough unless Freelancer starts refusing requests.</span>
+        </label>
+        <div class="row">
+          <button type="button" id="clearJobs" class="btn btn-danger">Clear saved jobs</button>
+          <button type="button" id="resetSeen" class="btn btn-danger">Mark the feed seen again</button>
+        </div>
+      </details>
+
+      <div class="savebar">
+        <p id="formError" class="error" hidden></p>
+        <button type="submit" class="btn btn-solid" id="save">Save</button>
+      </div>
+    </form>
+    <p class="foot">Requests go from this browser to Freelancer, OpenAI, and Telegram. Nothing is bid automatically.</p>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
