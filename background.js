@@ -12,7 +12,7 @@ import {
   proposalMessage,
   sendTelegram
 } from "./lib/telegram.js";
-import { bidsLabel, budgetLabel } from "./lib/format.js";
+import { addSentToday, sentTodayCount } from "./lib/day.js";
 
 const HOUR = 60 * 60 * 1000;
 let tail = Promise.resolve();
@@ -142,7 +142,7 @@ async function openJob(jobId) {
   return { ok: true };
 }
 
-async function notifyAll(batch, settings, total) {
+async function notifyAll(batch, settings, total, sentToday = 0) {
   const warnings = [];
   if (!batch.length) return "";
   const head = batch[0];
@@ -181,7 +181,7 @@ async function notifyAll(batch, settings, total) {
         await sendTelegram({
           token: settings.telegramBotToken,
           chatId: settings.telegramChatId,
-          text: jobAlertText(job),
+          text: jobAlertText(job, sentToday),
           url: job.url,
           jobId: job.id
         });
@@ -273,10 +273,11 @@ async function pollInner({ scan = false, manual = false } = {}) {
   const jobs = db.trimJobs([...stamped, ...bag.jobs]);
   await db.saveJobs(jobs);
   await db.saveSeen([...seenNow]);
+  const sentToday = stamped.length ? addSentToday(meta, stamped.length, bag.jobs) : meta.sentToday;
 
   let warning = "";
   if (stamped.length) {
-    warning = await notifyAll(stamped.slice(0, 8), settings, stamped.length);
+    warning = await notifyAll(stamped.slice(0, 8), settings, stamped.length, sentToday.count);
   }
   await db.patchMeta({
     initialized: true,
@@ -284,7 +285,8 @@ async function pollInner({ scan = false, manual = false } = {}) {
     lastError: "",
     lastWarning: warning,
     lastRun: scan ? "scan" : "poll",
-    lastNewCount: stamped.length
+    lastNewCount: stamped.length,
+    ...(sentToday ? { sentToday } : {})
   });
   await publishBadge(jobs);
   return { ok: true, newCount: stamped.length, run: scan ? "scan" : "poll", warning };
@@ -327,7 +329,8 @@ async function dispatch(message) {
         ok: true,
         job,
         openaiReady: !!bag.settings.openaiApiKey,
-        telegramReady: !!(bag.settings.telegramBotToken && bag.settings.telegramChatId)
+        telegramReady: !!(bag.settings.telegramBotToken && bag.settings.telegramChatId),
+        sentToday: sentTodayCount(bag.meta, bag.jobs)
       };
     }
     case MSG.OPEN_CARD:

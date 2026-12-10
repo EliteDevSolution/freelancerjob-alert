@@ -19,7 +19,8 @@ const statsEl = document.querySelector("#stats");
 const skillsEl = document.querySelector("#skills");
 const descriptionEl = document.querySelector("#description");
 const toggleDesc = document.querySelector("#toggleDesc");
-const moreEl = document.querySelector("#more");
+  const moreEl = document.querySelector("#more");
+  const sentTodayEl = document.querySelector("#sentToday");
 const clockEl = document.querySelector("#clock");
 const saveBtn = document.querySelector("#save");
 const urgentEl = document.querySelector("#urgent");
@@ -128,13 +129,16 @@ function render(next, flags = {}) {
   const extra = Number(params.get("extra") || 0);
   moreEl.hidden = !(extra > 0);
   moreEl.textContent = extra > 0 ? `+${extra} more in the extension` : "";
+  const today = Number(flags.sentToday) || 0;
+  sentTodayEl.hidden = today <= 0;
+  sentTodayEl.textContent = today > 0 ? `Sent today: ${today}` : "";
   if (next.proposal) showProposal(next.proposal);
   else hideProposal();
 }
 
 async function load() {
   if (demo || !inExtension()) {
-    render(sampleJob, { openaiReady: false, telegramReady: false });
+    render(sampleJob, { openaiReady: false, telegramReady: false, sentToday: 1 });
     if (params.get("generate") === "1") onGenerate();
     return;
   }

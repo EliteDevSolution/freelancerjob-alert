@@ -134,6 +134,8 @@ h2 {
   font-size: 12.5px;
 }
 
+.foot .sent-today { font-weight: 700; color: var(--green-deep); }
+
 .spacer { flex: 1; }
 
 .heart.is-saved { color: #e23b3b; }

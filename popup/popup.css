@@ -61,6 +61,13 @@ body {
 
 .error, .warn { margin: 8px 0 0; font-size: 12.5px; }
 
+.sent-today {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-deep);
+}
+
 .list-head { justify-content: space-between; margin: 12px 2px 8px; }
 
 .chips { display: flex; gap: 6px; }

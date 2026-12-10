@@ -2,6 +2,7 @@ import { bidsLabel, budgetLabel, clockStamp, placeLabel, relativeTime } from "..
 import { MSG } from "../lib/messages.js";
 import { sampleJobs } from "../lib/sample.js";
 import { intervalLabel } from "../lib/settings.js";
+import { sentTodayCount } from "../lib/day.js";
 
 const enabledEl = document.querySelector("#enabled");
 const statusLine = document.querySelector("#statusLine");
@@ -59,6 +60,10 @@ function render(state) {
   statusLine.textContent = preview
     ? "Preview with sample jobs. Live checks run inside the extension."
     : statusText(state.meta || {}, settings);
+  const today = preview
+    ? sentTodayCount(null, jobs)
+    : sentTodayCount(state.meta, jobs);
+  document.querySelector("#sentToday").textContent = `Sent today: ${today}`;
   errorLine.hidden = !state.meta?.lastError;
   errorLine.textContent = state.meta?.lastError || "";
   warnLine.hidden = !state.meta?.lastWarning;
